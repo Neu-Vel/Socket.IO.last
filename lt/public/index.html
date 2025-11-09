@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket.IO</title>
+    <style>
+        * { 
+            box-sizing: border-box; 
+            margin: 0;
+            padding: 0;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        #login-container { 
+            width: 100%; 
+            max-width: 450px; 
+            padding: 40px 35px; 
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); 
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+        
+        .login-header h2 {
+            color: #2c3e50;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .login-header p {
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        
+        #login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .form-group {
+            position: relative;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e8eeff;
+            border-radius: 12px;
+            font-size: 16px;
+            background: #f8faff;
+            transition: all 0.3s ease;
+            color: #2c3e50;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-input::placeholder {
+            color: #aab7c4;
+        }
+        
+        .password-note {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .submit-btn {
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+        
+        .submit-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .chat-container { 
+            display: none; 
+            flex-grow: 1; 
+            background: white;
+        }
+        
+        #chat-container { 
+            display: none; 
+            flex-grow: 1; 
+            background: white;
+        }
+        
+        #sidebar { 
+            width: 300px; 
+            padding: 20px; 
+            background: #2c3e50;
+            color: white;
+            display: flex; 
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        
+        #chat-area { 
+            flex-grow: 1; 
+            display: flex; 
+            flex-direction: column;
+        }
+        
+        #messages { 
+            flex-grow: 1; 
+            overflow-y: auto; 
+            padding: 20px; 
+            list-style: none; 
+            margin: 0;
+            background: #ecf0f1;
+        }
+        
+        #message-input-area { 
+            padding: 20px; 
+            background: white;
+            border-top: 1px solid #bdc3c7;
+        }
+        
+        #users-list { 
+            list-style: none; 
+            padding: 0; 
+            margin-top: 10px; 
+            overflow-y: auto; 
+            flex-grow: 1;
+        }
+        
+        .message-item { 
+            margin-bottom: 15px; 
+            padding: 12px; 
+            border-radius: 8px; 
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .message-item strong { 
+            margin-right: 5px; 
+            color: #2c3e50;
+        }
+        
+        .notification { 
+            color: #7f8c8d; 
+            font-style: italic; 
+            text-align: center; 
+            border-bottom: 1px dashed #bdc3c7; 
+            padding-bottom: 10px; 
+            margin-bottom: 15px;
+        }
+        
+        .private { 
+            background-color: #fff3cd; 
+            border: 1px solid #ffeeba; 
+        }
+        
+        .error { 
+            color: #e74c3c; 
+            font-weight: bold; 
+        }
+        
+        .system { 
+            color: #3498db; 
+            font-style: italic;
+        }
+        
+        .user-admin { 
+            color: #e74c3c; 
+            font-weight: bold; 
+        }
+        
+        .user-muted { 
+            color: #95a5a6; 
+            text-decoration: line-through;
+        }
+        
+        .user-list-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 10px 0;
+            border-bottom: 1px solid #34495e;
+        }
+        
+        .kick-button, .mute-button, .unmute-button { 
+            padding: 4px 8px;
+            border: none;
+            border-radius: 3px; 
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        
+        .kick-button { 
+            background: #e74c3c; 
+            color: white;
+        }
+        
+        .mute-button { 
+            background: #f39c12; 
+            color: white;
+        }
+        
+        .unmute-button { 
+            background: #27ae60; 
+            color: white;
+        }
+        
+        .admin-controls { 
+            margin-top: 20px; 
+            padding-top: 20px; 
+            border-top: 1px solid #34495e;
+        }
+        
+        .admin-controls h4 {
+            margin-bottom: 10px;
+            color: #ecf0f1;
+        }
+        
+        .admin-input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #34495e;
+            border-radius: 4px;
+            background: #34495e;
+            color: white;
+        }
+        
+        .admin-button {
+            width: 100%;
+            padding: 10px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 5px;
+        }
+        
+        .admin-button:hover {
+            background: #c0392b;
+        }
+        
+        input, button, select {
+            font-family: inherit;
+        }
+        
+        h2, h3, h4 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+        }
+        
+        #sidebar h3, #sidebar h4 {
+            color: #ecf0f1;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #34495e;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #7f8c8d;
+            border-radius: 3px;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+            
+            #login-container {
+                padding: 30px 25px;
+            }
+            
+            .login-header h2 {
+                font-size: 24px;
+            }
+            
+            .form-input {
+                padding: 14px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="login-container">
+        <div class="login-header">
+            <h2>Вход в Чат</h2>
+            <p>Присоединяйтесь к беседе</p>
+        </div>
+        <form id="login-form">
+            <div class="form-group">
+                <label for="username">Ваше Имя</label>
+                <input id="username" type="text" class="form-input" placeholder="Введите ваше имя" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="roomName">Название Комнаты</label>
+                <input id="roomName" type="text" class="form-input" placeholder="Введите название комнаты" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Пароль комнаты</label>
+                <input id="password" type="password" class="form-input" placeholder="Введите пароль">
+            </div>
+            
+            <button type="submit" class="submit-btn">Войти в комнату</button>
+        </form>
+    </div>
+
+    <div id="chat-container">
+        
+        <div id="sidebar">
+            <h3 id="current-room-name">Комната: </h3>
+            <button id="leave-room" style="background: #e74c3c; margin-bottom: 20px;">Покинуть комнату</button>
+            
+            <h4>Участники:</h4>
+            <ul id="users-list"></ul>
+            
+            <div id="admin-panel" class="admin-controls" style="display: none;">
+                <h4>Панель модератора</h4>
+                <input type="text" id="mute-username" placeholder="Имя пользователя" class="admin-input">
+                <select id="mute-duration" class="admin-input">
+                    <option value="1">1 минута</option>
+                    <option value="5">5 минут</option>
+                    <option value="10">10 минут</option>
+                    <option value="30">30 минут</option>
+                </select>
+                <button id="mute-user" class="admin-button">Заглушить</button>
+                <button id="unmute-user" class="admin-button" style="background: #27ae60;">Разглушить</button>
+                
+                <input type="text" id="kick-username" placeholder="Имя пользователя" class="admin-input">
+                <button id="kick-user" class="admin-button">Удалить</button>
+                
+                <input type="password" id="new-password" placeholder="Новый пароль" class="admin-input">
+                <button id="change-password" class="admin-button">Сменить пароль</button>
+                <button id="remove-password" class="admin-button" style="background: #95a5a6;">Удалить пароль</button>
+            </div>
+        </div>
+
+        <div id="chat-area">
+            
+            <ul id="messages"></ul>
+            
+            <div id="message-input-area">
+                <form id="message-form" style="display: flex; gap: 10px; align-items: center;">
+                    <input id="recipient-name" type="text" placeholder="Получатель (для ЛС)" 
+                           style="width: 150px; padding: 12px; border: 1px solid #bdc3c7; border-radius: 5px;">
+                    <input id="message-content" type="text" placeholder="Сообщение..." required 
+                           style="flex-grow: 1; padding: 12px; border: 1px solid #bdc3c7; border-radius: 5px;">
+                    <button type="submit" style="padding: 12px 20px;">Отправить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        const loginContainer = document.getElementById('login-container');
+        const chatContainer = document.getElementById('chat-container');
+        const loginForm = document.getElementById('login-form');
+        const messageForm = document.getElementById('message-form');
+        const messagesList = document.getElementById('messages');
+        const usersList = document.getElementById('users-list');
+        const currentRoomNameEl = document.getElementById('current-room-name');
+        const leaveRoomBtn = document.getElementById('leave-room');
+        const adminPanel = document.getElementById('admin-panel');
+
+        const muteUsername = document.getElementById('mute-username');
+        const muteDuration = document.getElementById('mute-duration');
+        const muteUserBtn = document.getElementById('mute-user');
+        const unmuteUserBtn = document.getElementById('unmute-user');
+        const kickUsername = document.getElementById('kick-username');
+        const kickUserBtn = document.getElementById('kick-user');
+        const newPassword = document.getElementById('new-password');
+        const changePasswordBtn = document.getElementById('change-password');
+        const removePasswordBtn = document.getElementById('remove-password');
+
+        let myUsername = '';
+        let myIsAdmin = false;
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const roomName = document.getElementById('roomName').value.trim();
+            const password = document.getElementById('password').value.trim();
+            
+            if (username && roomName) {
+                myUsername = username;
+                socket.emit('joinRoom', { username, roomName, password });
+                loginContainer.style.display = 'none';
+                chatContainer.style.display = 'flex';
+                currentRoomNameEl.textContent = `Комната: ${roomName}`;
+            }
+        });
+
+        leaveRoomBtn.addEventListener('click', () => {
+            if (confirm('Вы уверены, что хотите покинуть комнату?')) {
+                socket.emit('leaveRoom');
+                chatContainer.style.display = 'none';
+                loginContainer.style.display = 'block';
+                messagesList.innerHTML = '';
+                usersList.innerHTML = '';
+                adminPanel.style.display = 'none';
+            }
+        });
+
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const content = document.getElementById('message-content').value.trim();
+            const recipientName = document.getElementById('recipient-name').value.trim();
+
+            if (content) {
+                if (recipientName) {
+                    socket.emit('privateMessage', { recipientName, content });
+                } else {
+                    socket.emit('sendMessage', content);
+                }
+                
+                document.getElementById('message-content').value = '';
+                document.getElementById('recipient-name').value = '';
+            }
+        });
+
+        muteUserBtn.addEventListener('click', () => {
+            const username = muteUsername.value.trim();
+            const duration = parseInt(muteDuration.value);
+            
+            if (username) {
+                socket.emit('muteUser', { username, duration });
+                muteUsername.value = '';
+            }
+        });
+
+        unmuteUserBtn.addEventListener('click', () => {
+            const username = muteUsername.value.trim();
+            
+            if (username) {
+                socket.emit('unmuteUser', username);
+                muteUsername.value = '';
+            }
+        });
+
+        kickUserBtn.addEventListener('click', () => {
+            const username = kickUsername.value.trim();
+            
+            if (username && confirm(`Удалить пользователя ${username}?`)) {
+                socket.emit('kickUser', username);
+                kickUsername.value = '';
+            }
+        });
+
+        changePasswordBtn.addEventListener('click', () => {
+            const password = newPassword.value.trim();
+            
+            if (password) {
+                socket.emit('changePassword', password);
+                newPassword.value = '';
+            }
+        });
+
+        removePasswordBtn.addEventListener('click', () => {
+            if (confirm('Удалить пароль комнаты?')) {
+                socket.emit('changePassword', '');
+                newPassword.value = '';
+            }
+        });
+
+        socket.on('message', (msg) => {
+            const item = document.createElement('li');
+            item.classList.add('message-item');
+            
+            if (msg.isError) {
+                item.innerHTML = `<span class="error">[${msg.time}] ${msg.username}: ${msg.content}</span>`;
+            } else if (msg.isPrivate) {
+                item.classList.add('private');
+                item.innerHTML = `[${msg.time}] <strong>${msg.username}</strong>: ${msg.content}`;
+            } else if (msg.isSystem) {
+                item.innerHTML = `<span class="system">[${msg.time}] ${msg.username}: ${msg.content}</span>`;
+            } else {
+                item.innerHTML = `[${msg.time}] <strong>${msg.username}</strong>: ${msg.content}`;
+            }
+            
+            messagesList.appendChild(item);
+            messagesList.scrollTop = messagesList.scrollHeight;
+        });
+
+        socket.on('notification', (note) => {
+            const item = document.createElement('li');
+            item.classList.add('notification');
+            item.textContent = `[${note.time}] ${note.text}`;
+            messagesList.appendChild(item);
+            messagesList.scrollTop = messagesList.scrollHeight;
+        });
+        
+        socket.on('roomUsers', (users) => {
+            usersList.innerHTML = '';
+            
+            const me = users.find(u => u.username === myUsername);
+            myIsAdmin = me ? me.isAdmin : false;
+
+            adminPanel.style.display = myIsAdmin ? 'block' : 'none';
+
+            users.forEach(user => {
+                const item = document.createElement('li');
+                item.classList.add('user-list-item');
+                
+                let usernameDisplay = user.username;
+                if (user.isAdmin) {
+                    usernameDisplay = `<span class="user-admin">★ ${user.username}</span>`;
+                } else if (user.isMuted) {
+                    usernameDisplay = `<span class="user-muted"> ${user.username}</span>`;
+                }
+
+                item.innerHTML = `<span>${usernameDisplay}</span>`;
+
+                if (myIsAdmin && user.username !== myUsername && !user.isAdmin) {
+                    const buttonContainer = document.createElement('div');
+                    
+                    const muteButton = document.createElement('button');
+                    muteButton.textContent = 'Mute';
+                    muteButton.classList.add('mute-button');
+                    muteButton.onclick = () => {
+                        muteUsername.value = user.username;
+                    };
+                    
+                    const unmuteButton = document.createElement('button');
+                    unmuteButton.textContent = 'Unmute';
+                    unmuteButton.classList.add('unmute-button');
+                    unmuteButton.onclick = () => {
+                        muteUsername.value = user.username;
+                        socket.emit('unmuteUser', user.username);
+                    };
+                    
+                    const kickButton = document.createElement('button');
+                    kickButton.textContent = 'Kick';
+                    kickButton.classList.add('kick-button');
+                    kickButton.onclick = () => {
+                        kickUsername.value = user.username;
+                    };
+                    
+                    buttonContainer.appendChild(muteButton);
+                    buttonContainer.appendChild(unmuteButton);
+                    buttonContainer.appendChild(kickButton);
+                    item.appendChild(buttonContainer);
+                }
+                
+                usersList.appendChild(item);
+            });
+        });
+        
+        socket.on('kicked', (message) => {
+            alert(`Внимание: ${message}`);
+            window.location.reload();
+        });
+    </script>
+</body>
+</html>
